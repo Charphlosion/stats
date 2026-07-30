@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Databank</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2E4A3F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Databank">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --paper:#EEF1EC;
+    --card:#FBFAF6;
+    --ink:#26332E;
+    --ink-soft:#5B6862;
+    --line:#D7DCD4;
+    --spruce:#2E4A3F;
+    --spruce-deep:#233A31;
+    --red:#C05B5B; --marigold:#D96C2B; --gold:#B8921F; --olive:#7A8450;
+    --teal:#3E8577; --steel:#3E6B8F; --violet:#6C5B9E; --caramel:#8A6A52; --slate:#6E7378;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(38,51,46,.08), 0 4px 14px rgba(38,51,46,.07);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size:16px; line-height:1.5;
+    min-height:100vh;
+  }
+  .display{
+    font-family:"Avenir Next","Seravek","Trebuchet MS",ui-rounded,system-ui,sans-serif;
+    font-weight:700; letter-spacing:.01em;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    background:var(--spruce);
+    color:#F2F1E9;
+    padding:calc(env(safe-area-inset-top, 0px) + 14px) 18px 14px;
+    display:flex; align-items:center; gap:12px;
+    position:sticky; top:0; z-index:20;
+    box-shadow:0 2px 8px rgba(35,58,49,.25);
+  }
+  header h1{font-size:1.15rem; letter-spacing:.06em; text-transform:uppercase;}
+  header .crumb{opacity:.75; font-size:.85rem; font-weight:400; letter-spacing:.02em;}
+  .backbtn{
+    background:rgba(255,255,255,.12); border:none; color:#F2F1E9;
+    width:36px; height:36px; border-radius:10px; font-size:1.1rem;
+    cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center;
+  }
+  .backbtn:active{background:rgba(255,255,255,.25);}
+  .headspace{flex:1;}
+  .headact{
+    background:rgba(255,255,255,.12); border:none; color:#F2F1E9;
+    padding:8px 12px; border-radius:10px; font-size:.85rem; cursor:pointer;
+  }
+
+  main{max-width:680px; margin:0 auto; padding:18px 16px calc(env(safe-area-inset-bottom, 0px) + 110px);}
+
+  /* ---------- home ---------- */
+  .search{
+    width:100%; padding:12px 16px; font-size:1rem;
+    border:1.5px solid var(--line); border-radius:var(--radius);
+    background:var(--card); color:var(--ink); margin-bottom:18px;
+    box-shadow:var(--shadow);
+  }
+  .search:focus{outline:2px solid var(--teal); outline-offset:1px; border-color:transparent;}
+  .tiles{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .tile{
+    background:var(--card); border:none; border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:18px 12px 14px;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    cursor:pointer; text-align:center;
+    transition:transform .12s ease;
+  }
+  .tile:active{transform:scale(.96);}
+  .badge{
+    width:64px; height:64px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:2rem;
+    border:3px solid #fff;
+    box-shadow:inset 0 0 0 2px rgba(38,51,46,.12), 0 2px 5px rgba(38,51,46,.18);
+  }
+  .tile .tname{font-size:.95rem; color:var(--ink);}
+  .tile .tcount{font-size:.75rem; color:var(--ink-soft);}
+
+  .results{margin-top:4px; display:flex; flex-direction:column; gap:10px;}
+  .result-note{color:var(--ink-soft); font-size:.9rem; text-align:center; padding:20px 0;}
+
+  /* ---------- category / entry cards ---------- */
+  .cathead{display:flex; align-items:center; gap:12px; margin-bottom:16px;}
+  .cathead .badge{width:48px; height:48px; font-size:1.5rem; flex:none;}
+  .cathead h2{font-size:1.35rem;}
+  .cathead .ccount{color:var(--ink-soft); font-size:.85rem; font-weight:400;}
+  .entries{display:flex; flex-direction:column; gap:12px;}
+  .entrycard{
+    background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+    border-left:10px solid var(--slate);
+    padding:14px 16px; cursor:pointer; text-align:left; border-top:none; border-right:none; border-bottom:none;
+    width:100%; font:inherit; color:inherit;
+    transition:transform .12s ease;
+  }
+  .entrycard:active{transform:scale(.985);}
+  .entrycard h3{font-size:1.05rem; margin-bottom:2px;}
+  .entrycard .snippet{color:var(--ink-soft); font-size:.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .entrycard .whence{color:var(--ink-soft); font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; margin-top:6px;}
+  .empty{
+    text-align:center; color:var(--ink-soft); padding:48px 20px; font-size:.95rem;
+  }
+  .empty .bigicon{font-size:2.6rem; display:block; margin-bottom:10px; opacity:.6;}
+
+  .fab{
+    position:fixed; right:20px; bottom:calc(env(safe-area-inset-bottom, 0px) + 24px);
+    width:60px; height:60px; border-radius:50%;
+    background:var(--spruce); color:#F2F1E9; font-size:2rem; line-height:1;
+    border:none; cursor:pointer; box-shadow:0 4px 14px rgba(35,58,49,.4);
+    display:flex; align-items:center; justify-content:center; z-index:15;
+  }
+  .fab:active{transform:scale(.93);}
+
+  /* ---------- viewer ---------- */
+  .view-title{
+    display:flex; align-items:flex-start; gap:10px; margin-bottom:14px;
+  }
+  .colortab{width:14px; align-self:stretch; border-radius:7px; flex:none;}
+  .view-title h2{font-size:1.45rem; line-height:1.25;}
+  .section{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px 16px; margin-bottom:12px; position:relative;}
+  .section h4{font-size:.8rem; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-soft); margin-bottom:4px;}
+  .section .body{white-space:pre-wrap; word-break:break-word; padding-right:44px;}
+  .copybtn{
+    position:absolute; top:10px; right:10px;
+    background:var(--paper); border:1px solid var(--line); border-radius:8px;
+    font-size:.72rem; padding:5px 9px; color:var(--ink-soft); cursor:pointer;
+  }
+  .copybtn:active{background:var(--line);}
+  .photos{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;}
+  .photos img{width:100%; border-radius:12px; box-shadow:var(--shadow); display:block;}
+  .view-meta{color:var(--ink-soft); font-size:.75rem; margin-top:6px;}
+
+  /* ---------- editor ---------- */
+  label.f{display:block; font-size:.8rem; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-soft); margin:16px 0 6px;}
+  input[type=text], textarea{
+    width:100%; padding:11px 13px; font:inherit; color:var(--ink);
+    border:1.5px solid var(--line); border-radius:12px; background:var(--card);
+  }
+  input[type=text]:focus, textarea:focus{outline:2px solid var(--teal); outline-offset:1px; border-color:transparent;}
+  textarea{min-height:90px; resize:vertical;}
+  .swatches{display:flex; gap:10px; flex-wrap:wrap;}
+  .swatch{
+    width:38px; height:38px; border-radius:50%; border:3px solid transparent; cursor:pointer;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.55);
+  }
+  .swatch.sel{border-color:var(--ink); transform:scale(1.08);}
+  .esec{
+    background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:12px 14px 14px; margin-bottom:12px;
+  }
+  .esec input{margin-bottom:8px;}
+  .esec .secrow{display:flex; justify-content:flex-end; margin-top:8px;}
+  .minibtn{
+    background:none; border:1px solid var(--line); border-radius:8px;
+    font-size:.78rem; padding:5px 10px; color:var(--ink-soft); cursor:pointer;
+  }
+  .minibtn.danger{color:var(--red); border-color:var(--red);}
+  .addrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;}
+  .addbtn{
+    flex:1; min-width:140px;
+    background:var(--card); border:1.5px dashed var(--line); border-radius:12px;
+    padding:12px; font-size:.9rem; color:var(--ink-soft); cursor:pointer;
+  }
+  .addbtn:active{background:var(--line);}
+  .ephotos{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
+  .ephoto{position:relative;}
+  .ephoto img{width:86px; height:86px; object-fit:cover; border-radius:12px; display:block; box-shadow:var(--shadow);}
+  .ephoto button{
+    position:absolute; top:-8px; right:-8px; width:26px; height:26px; border-radius:50%;
+    background:var(--ink); color:#fff; border:2px solid var(--paper); cursor:pointer; font-size:.8rem; line-height:1;
+  }
+  .btnrow{display:flex; gap:12px; margin-top:24px;}
+  .btn{
+    flex:1; padding:14px; border-radius:12px; border:none; font:inherit; font-weight:600;
+    cursor:pointer; font-size:1rem;
+  }
+  .btn.primary{background:var(--spruce); color:#F2F1E9;}
+  .btn.primary:active{background:var(--spruce-deep);}
+  .btn.ghost{background:var(--card); color:var(--ink); border:1.5px solid var(--line);}
+  .btn.dangerous{background:none; border:none; color:var(--red); font-weight:600; width:100%; margin-top:18px; padding:12px; cursor:pointer; font-size:.9rem;}
+
+  .toast{
+    position:fixed; left:50%; transform:translateX(-50%);
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 100px);
+    background:var(--ink); color:#F2F1E9; padding:10px 18px; border-radius:999px;
+    font-size:.85rem; opacity:0; transition:opacity .25s; pointer-events:none; z-index:50;
+    box-shadow:0 4px 14px rgba(0,0,0,.3);
+  }
+  .toast.show{opacity:1;}
+
+  .homefoot{margin-top:26px; text-align:center;}
+  .homefoot .minibtn{margin:0 5px;}
+  .homefoot p{font-size:.72rem; color:var(--ink-soft); margin-top:10px;}
+
+  /* ---------- sync settings ---------- */
+  .syncbox{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:16px; margin-bottom:14px;}
+  .syncbox p{font-size:.85rem; color:var(--ink-soft); margin-bottom:4px;}
+  .syncbox p + label.f{margin-top:12px;}
+  .syncstatus{font-size:.8rem; color:var(--ink-soft); text-align:center; margin-top:14px;}
+  .checkrow{display:flex; align-items:center; gap:10px; margin-top:14px; font-size:.9rem;}
+  .checkrow input{width:20px; height:20px; accent-color:var(--spruce);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+  @media (min-width:520px){
+    .tiles{grid-template-columns:repeat(4, 1fr);}
+  }
+</style>
+</head>
+<body>
+<header id="header"></header>
+<main id="app"></main>
+<div class="toast" id="toast"></div>
+<input type="file" id="photoInput" accept="image/*" multiple hidden>
+<input type="file" id="importInput" accept="application/json,.json" hidden>
+
+<script>
+"use strict";
+
+/* ================= categories ================= */
+const CATS = [
+  {id:"birthdays", name:"Birthdays", icon:"🎉", color:"#D96C2B"},
+  {id:"medical",   name:"Medical",   icon:"⚕️", color:"#C05B5B"},
+  {id:"id",        name:"ID & Cards",icon:"💳", color:"#3E6B8F"},
+  {id:"house",     name:"House",     icon:"🏠", color:"#7A8450"},
+  {id:"pets",      name:"Pets",      icon:"🐱", color:"#8A6A52"},
+  {id:"tech",      name:"Tech",      icon:"💻", color:"#6E7378"},
+  {id:"games",     name:"Games",     icon:"🎲", color:"#6C5B9E"},
+  {id:"mind",      name:"Mind",      icon:"🧠", color:"#3E8577"}
+];
+const PALETTE = ["#C05B5B","#D96C2B","#B8921F","#7A8450","#3E8577","#3E6B8F","#6C5B9E","#8A6A52","#6E7378"];
+
+/* ================= storage =================
+   Works in two homes:
+   - as a Claude artifact  -> window.storage (persists in claude.ai)
+   - as a saved HTML file  -> localStorage (persists in the browser)   */
+const KEY = "databank-v1";
+const SYNCKEY = "databank-sync-v1";
+let db = {entries:[]};
+let sync = {token:"", gistId:"", auto:true, last:0};
+
+async function readKey(k){
+  if (window.storage && window.storage.get){
+    try{ const r = await window.storage.get(k); return r && r.value ? r.value : null; }
+    catch(e){ return null; }
+  }
+  return localStorage.getItem(k);
+}
+async function writeKey(k, v){
+  if (window.storage && window.storage.set) await window.storage.set(k, v);
+  else localStorage.setItem(k, v);
+}
+
+async function loadDB(){
+  try{
+    const raw = await readKey(KEY);
+    if (raw) db = JSON.parse(raw);
+  }catch(e){ console.error("load failed", e); }
+  if (!db || !Array.isArray(db.entries)) db = {entries:[]};
+  try{
+    const s = await readKey(SYNCKEY);
+    if (s) sync = {...sync, ...JSON.parse(s)};
+  }catch(e){ /* fresh sync settings */ }
+}
+
+function saveSync(){
+  writeKey(SYNCKEY, JSON.stringify(sync)).catch(e => console.error(e));
+}
+
+let saveTimer = null;
+function saveDB(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try{
+      await writeKey(KEY, JSON.stringify(db));
+    }catch(e){
+      console.error("save failed", e);
+      toast("Couldn't save — storage may be full. Export a backup.");
+    }
+    scheduleAutoPush();
+  }, 250);
+}
+
+/* ================= helpers ================= */
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const catById = id => CATS.find(c => c.id === id) || CATS[0];
+const fmtDate = t => new Date(t).toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"});
+
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function tint(hex, alpha){
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${alpha})`;
+}
+
+/* ================= state & routing ================= */
+let view = {name:"home"};   // {name:"home"} | {name:"cat", cat} | {name:"entry", id} | {name:"edit", id?, cat}
+let draft = null;           // working copy while editing
+
+function go(v){
+  view = v;
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ================= header ================= */
+function renderHeader(){
+  const h = $("#header");
+  if (view.name === "home"){
+    h.innerHTML = `<h1 class="display">Databank</h1><div class="headspace"></div>`;
+  } else if (view.name === "cat"){
+    const c = catById(view.cat);
+    h.innerHTML = `
+      <button class="backbtn" data-act="home" aria-label="Back to home">‹</button>
+      <h1 class="display">${esc(c.name)}</h1><div class="headspace"></div>`;
+  } else if (view.name === "entry"){
+    const e = db.entries.find(x => x.id === view.id);
+    const c = catById(e ? e.cat : "birthdays");
+    h.innerHTML = `
+      <button class="backbtn" data-act="cat" data-cat="${c.id}" aria-label="Back to ${esc(c.name)}">‹</button>
+      <div><h1 class="display" style="font-size:1rem">${esc(c.icon)} ${esc(c.name)}</h1></div>
+      <div class="headspace"></div>
+      <button class="headact" data-act="edit" data-id="${view.id}">Edit</button>`;
+  } else if (view.name === "edit"){
+    const c = catById(view.cat);
+    h.innerHTML = `
+      <button class="backbtn" data-act="canceledit" aria-label="Cancel">‹</button>
+      <h1 class="display" style="font-size:1rem">${view.id ? "Edit entry" : "New entry"} <span class="crumb">· ${esc(c.name)}</span></h1>
+      <div class="headspace"></div>`;
+  } else if (view.name === "settings"){
+    h.innerHTML = `
+      <button class="backbtn" data-act="home" aria-label="Back to home">‹</button>
+      <h1 class="display">Gist sync</h1><div class="headspace"></div>`;
+  }
+}
+
+/* ================= views ================= */
+function render(){
+  renderHeader();
+  const app = $("#app");
+  if (view.name === "home") app.innerHTML = homeHTML();
+  else if (view.name === "cat") app.innerHTML = catHTML(view.cat);
+  else if (view.name === "entry") app.innerHTML = entryHTML(view.id);
+  else if (view.name === "edit") app.innerHTML = editHTML();
+  else if (view.name === "settings") app.innerHTML = settingsHTML();
+  if (view.name === "home"){
+    const s = $("#searchbox");
+    if (s){ s.addEventListener("input", onSearch); }
+  }
+}
+
+function homeHTML(){
+  const tiles = CATS.map(c => {
+    const n = db.entries.filter(e => e.cat === c.id).length;
+    return `
+      <button class="tile" data-act="cat" data-cat="${c.id}">
+        <span class="badge" style="background:${tint(c.color,.18)}; color:${c.color}">${c.icon}</span>
+        <span class="tname display">${esc(c.name)}</span>
+        <span class="tcount">${n === 0 ? "empty" : n + (n === 1 ? " entry" : " entries")}</span>
+      </button>`;
+  }).join("");
+  return `
+    <input type="search" id="searchbox" class="search" placeholder="Search everything…" autocomplete="off">
+    <div id="searchresults" class="results" hidden></div>
+    <div id="tilegrid" class="tiles">${tiles}</div>
+    <div class="homefoot">
+      <button class="minibtn" data-act="export">Export backup</button>
+      <button class="minibtn" data-act="import">Import backup</button>
+      <button class="minibtn" data-act="settings">Gist sync${sync.gistId ? " ✓" : ""}</button>
+      <p>${sync.gistId
+        ? "Stored on this device and backed up to your private GitHub Gist."
+        : "Everything is stored on this device only — nothing is sent anywhere."}</p>
+    </div>`;
+}
+
+function entryCardHTML(e, showCat){
+  const c = catById(e.cat);
+  const snippet = (e.sections || []).map(s => [s.sub, s.body].filter(Boolean).join(": ")).join(" · ");
+  return `
+    <button class="entrycard" data-act="entry" data-id="${e.id}" style="border-left-color:${e.color || "#6E7378"}">
+      <h3 class="display">${esc(e.title) || "Untitled"}</h3>
+      ${snippet ? `<div class="snippet">${esc(snippet)}</div>` : ""}
+      ${showCat ? `<div class="whence">${esc(c.icon)} ${esc(c.name)}</div>` : ""}
+    </button>`;
+}
+
+function catHTML(catId){
+  const c = catById(catId);
+  const list = db.entries.filter(e => e.cat === catId)
+    .sort((a,b) => a.title.localeCompare(b.title));
+  const body = list.length
+    ? `<div class="entries">${list.map(e => entryCardHTML(e, false)).join("")}</div>`
+    : `<div class="empty"><span class="bigicon">${c.icon}</span>Nothing filed under ${esc(c.name)} yet.<br>Tap + to add your first entry.</div>`;
+  return `
+    <div class="cathead">
+      <span class="badge" style="background:${tint(c.color,.18)}; color:${c.color}">${c.icon}</span>
+      <h2 class="display">${esc(c.name)} <span class="ccount">${list.length || ""}</span></h2>
+    </div>
+    ${body}
+    <button class="fab" data-act="new" data-cat="${catId}" aria-label="Add entry">+</button>`;
+}
+
+function entryHTML(id){
+  const e = db.entries.find(x => x.id === id);
+  if (!e) return `<div class="empty">This entry no longer exists.</div>`;
+  const secs = (e.sections || []).map((s, i) => `
+    <div class="section">
+      ${s.sub ? `<h4>${esc(s.sub)}</h4>` : ""}
+      <div class="body">${esc(s.body)}</div>
+      ${s.body ? `<button class="copybtn" data-act="copy" data-id="${e.id}" data-i="${i}">Copy</button>` : ""}
+    </div>`).join("");
+  const pics = (e.images || []).length
+    ? `<div class="photos">${e.images.map(src => `<img src="${src}" alt="">`).join("")}</div>` : "";
+  return `
+    <div class="view-title">
+      <span class="colortab" style="background:${e.color || "#6E7378"}"></span>
+      <h2 class="display">${esc(e.title) || "Untitled"}</h2>
+    </div>
+    ${secs || ""}
+    ${pics}
+    <div class="view-meta">Last updated ${fmtDate(e.updated || e.created || Date.now())}</div>`;
+}
+
+function editHTML(){
+  const d = draft;
+  const swatches = PALETTE.map(p =>
+    `<button class="swatch ${d.color === p ? "sel" : ""}" style="background:${p}" data-act="color" data-color="${p}" aria-label="Colour ${p}"></button>`
+  ).join("");
+  const secs = d.sections.map((s, i) => `
+    <div class="esec">
+      <input type="text" placeholder="Subheading (optional)" value="${esc(s.sub)}" data-field="sub" data-i="${i}">
+      <textarea placeholder="Details…" data-field="body" data-i="${i}">${esc(s.body)}</textarea>
+      ${d.sections.length > 1 ? `<div class="secrow"><button class="minibtn danger" data-act="delsec" data-i="${i}">Remove section</button></div>` : ""}
+    </div>`).join("");
+  const pics = d.images.map((src, i) => `
+    <div class="ephoto"><img src="${src}" alt=""><button data-act="delphoto" data-i="${i}" aria-label="Remove photo">✕</button></div>`).join("");
+  return `
+    <label class="f" for="etitle">Heading</label>
+    <input type="text" id="etitle" placeholder="e.g. My clothing sizes" value="${esc(d.title)}" data-field="title">
+    <label class="f">Colour</label>
+    <div class="swatches">${swatches}</div>
+    <label class="f">Sections</label>
+    ${secs}
+    <div class="addrow">
+      <button class="addbtn" data-act="addsec">+ Add section</button>
+      <button class="addbtn" data-act="addphoto">+ Add photos</button>
+    </div>
+    ${pics ? `<div class="ephotos">${pics}</div>` : ""}
+    <div class="btnrow">
+      <button class="btn ghost" data-act="canceledit">Cancel</button>
+      <button class="btn primary" data-act="save">Save entry</button>
+    </div>
+    ${view.id ? `<button class="btn dangerous" data-act="delete">Delete this entry</button>` : ""}`;
+}
+
+function settingsHTML(){
+  const last = sync.last ? "Last pushed " + new Date(sync.last).toLocaleString() : "Never pushed yet";
+  return `
+    <div class="syncbox">
+      <p>Backs up your Databank to a <strong>private GitHub Gist</strong>, so it survives even if this device's browsing data gets cleared.</p>
+      <p>You need a GitHub personal access token with only the <strong>gist</strong> scope (github.com → Settings → Developer settings → Personal access tokens).</p>
+      <label class="f" for="stoken">GitHub token</label>
+      <input type="password" id="stoken" placeholder="ghp_…" value="${esc(sync.token)}" autocomplete="off">
+      <label class="f" for="sgist">Gist ID</label>
+      <input type="text" id="sgist" placeholder="Leave blank and create one below" value="${esc(sync.gistId)}" autocomplete="off">
+      <div class="checkrow">
+        <input type="checkbox" id="sauto" ${sync.auto ? "checked" : ""}>
+        <label for="sauto">Push to the Gist automatically after every save</label>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" data-act="syncsave">Save settings</button>
+      </div>
+    </div>
+    <div class="syncbox">
+      ${sync.gistId ? "" : `<button class="btn primary" data-act="gistcreate" style="width:100%; margin-bottom:10px">Create private Gist from this device's data</button>`}
+      <div class="btnrow" style="margin-top:0">
+        <button class="btn ghost" data-act="gistpush" ${sync.gistId ? "" : "disabled"}>Push now</button>
+        <button class="btn ghost" data-act="gistpull" ${sync.gistId ? "" : "disabled"}>Pull from Gist</button>
+      </div>
+      <p style="margin-top:10px">Push overwrites the Gist with this device's data. Pull replaces this device's data with the Gist copy.</p>
+      <div class="syncstatus">${esc(last)}</div>
+    </div>
+    <p style="font-size:.75rem; color:var(--ink-soft); text-align:center; padding:0 10px">The token is saved on this device only and is never included in exported backups. Since the Gist will hold things like card numbers, keep the token safe and keep the Gist private.</p>`;
+}
+
+function captureSyncFields(){
+  sync.token = $("#stoken").value.trim();
+  sync.gistId = $("#sgist").value.trim();
+  sync.auto = $("#sauto").checked;
+}
+
+/* ================= search ================= */
+function onSearch(ev){
+  const q = ev.target.value.trim().toLowerCase();
+  const box = $("#searchresults"), grid = $("#tilegrid");
+  if (!q){ box.hidden = true; grid.hidden = false; return; }
+  const hits = db.entries.filter(e => {
+    const hay = [e.title, ...(e.sections || []).flatMap(s => [s.sub, s.body])].join(" ").toLowerCase();
+    return hay.includes(q);
+  }).sort((a,b) => a.title.localeCompare(b.title));
+  box.innerHTML = hits.length
+    ? hits.map(e => entryCardHTML(e, true)).join("")
+    : `<div class="result-note">No entries match “${esc(q)}”.</div>`;
+  box.hidden = false; grid.hidden = true;
+}
+
+/* ================= editing ================= */
+function startEdit(id, catId){
+  if (id){
+    const e = db.entries.find(x => x.id === id);
+    draft = JSON.parse(JSON.stringify(e));
+  } else {
+    draft = {id:null, cat:catId, title:"", color:catById(catId).color, sections:[{sub:"", body:""}], images:[]};
+  }
+  go({name:"edit", id: id || null, cat: id ? draft.cat : catId});
+}
+
+function captureDraftFields(){
+  document.querySelectorAll("[data-field]").forEach(el => {
+    const f = el.dataset.field;
+    if (f === "title") draft.title = el.value;
+    else draft.sections[+el.dataset.i][f] = el.value;
+  });
+}
+
+function saveDraft(){
+  captureDraftFields();
+  draft.title = draft.title.trim();
+  draft.sections = draft.sections
+    .map(s => ({sub:s.sub.trim(), body:s.body.trim()}))
+    .filter(s => s.sub || s.body);
+  if (!draft.sections.length) draft.sections = [{sub:"", body:""}];
+  if (!draft.title && !draft.sections.some(s => s.sub || s.body) && !draft.images.length){
+    toast("Nothing to save yet"); return;
+  }
+  const now = Date.now();
+  if (draft.id){
+    const i = db.entries.findIndex(x => x.id === draft.id);
+    db.entries[i] = {...draft, updated: now};
+  } else {
+    draft.id = uid();
+    db.entries.push({...draft, created: now, updated: now});
+  }
+  saveDB();
+  const id = draft.id;
+  draft = null;
+  go({name:"entry", id});
+  toast("Saved");
+}
+
+/* ================= photos ================= */
+function resizeImage(file){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const MAX = 900;
+      let {width:w, height:h} = img;
+      if (Math.max(w, h) > MAX){
+        const k = MAX / Math.max(w, h);
+        w = Math.round(w * k); h = Math.round(h * k);
+      }
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL("image/jpeg", .82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+    img.src = url;
+  });
+}
+
+$("#photoInput").addEventListener("change", async ev => {
+  if (!draft) return;
+  captureDraftFields();
+  for (const f of ev.target.files){
+    try{ draft.images.push(await resizeImage(f)); }
+    catch(e){ toast("Couldn't read one of the photos"); }
+  }
+  ev.target.value = "";
+  render();
+});
+
+/* ================= backup ================= */
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(db, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "databank-backup-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("Backup downloaded");
+}
+
+$("#importInput").addEventListener("change", ev => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const data = JSON.parse(r.result);
+      if (!data || !Array.isArray(data.entries)) throw new Error("wrong shape");
+      const existing = new Set(db.entries.map(e => e.id));
+      let added = 0;
+      for (const e of data.entries){
+        if (!existing.has(e.id)){ db.entries.push(e); added++; }
+      }
+      saveDB(); render();
+      toast(added ? `Imported ${added} entr${added === 1 ? "y" : "ies"}` : "Nothing new to import");
+    }catch(e){ toast("That file isn't a Databank backup"); }
+  };
+  r.readAsText(f);
+  ev.target.value = "";
+});
+
+/* ================= gist sync ================= */
+const GIST_FILE = "databank.json";
+const gistHeaders = () => ({
+  "Authorization": "Bearer " + sync.token.trim(),
+  "Accept": "application/vnd.github+json",
+  "Content-Type": "application/json"
+});
+
+async function gistCreate(){
+  const res = await fetch("https://api.github.com/gists", {
+    method:"POST", headers:gistHeaders(),
+    body: JSON.stringify({
+      description: "Databank (private backup)",
+      public: false,
+      files: {[GIST_FILE]: {content: JSON.stringify(db, null, 2)}}
+    })
+  });
+  if (!res.ok) throw new Error("create " + res.status);
+  const data = await res.json();
+  sync.gistId = data.id;
+  sync.last = Date.now();
+  saveSync();
+}
+
+async function gistPush(){
+  const res = await fetch("https://api.github.com/gists/" + sync.gistId.trim(), {
+    method:"PATCH", headers:gistHeaders(),
+    body: JSON.stringify({files: {[GIST_FILE]: {content: JSON.stringify(db, null, 2)}}})
+  });
+  if (!res.ok) throw new Error("push " + res.status);
+  sync.last = Date.now();
+  saveSync();
+}
+
+async function gistPull(){
+  const res = await fetch("https://api.github.com/gists/" + sync.gistId.trim(), {headers:gistHeaders()});
+  if (!res.ok) throw new Error("pull " + res.status);
+  const data = await res.json();
+  const file = data.files && data.files[GIST_FILE];
+  if (!file) throw new Error("no " + GIST_FILE + " in that gist");
+  let content = file.content;
+  if (file.truncated){
+    const raw = await fetch(file.raw_url, {headers:{"Authorization":"Bearer " + sync.token.trim()}});
+    if (!raw.ok) throw new Error("raw " + raw.status);
+    content = await raw.text();
+  }
+  const remote = JSON.parse(content);
+  if (!remote || !Array.isArray(remote.entries)) throw new Error("wrong shape");
+  db = remote;
+  saveDB();
+}
+
+let pushTimer = null;
+function scheduleAutoPush(){
+  if (!(sync.auto && sync.token && sync.gistId)) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(async () => {
+    try{ await gistPush(); if (view.name === "settings") render(); }
+    catch(e){ console.error(e); toast("Gist sync failed — check settings"); }
+  }, 2500);
+}
+
+function syncErrorMsg(e){
+  const m = String(e.message || e);
+  if (m.includes("401")) return "GitHub rejected the token — check it has the gist scope";
+  if (m.includes("404")) return "Gist not found — check the Gist ID and token";
+  return "Sync failed — check your connection and settings";
+}
+
+/* ================= click handling ================= */
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act;
+
+  if (act === "home") go({name:"home"});
+  else if (act === "cat") go({name:"cat", cat: el.dataset.cat});
+  else if (act === "entry") go({name:"entry", id: el.dataset.id});
+  else if (act === "new") startEdit(null, el.dataset.cat);
+  else if (act === "edit") startEdit(el.dataset.id);
+  else if (act === "canceledit"){
+    const back = view.id ? {name:"entry", id:view.id} : {name:"cat", cat:view.cat};
+    draft = null; go(back);
+  }
+  else if (act === "color"){ captureDraftFields(); draft.color = el.dataset.color; render(); }
+  else if (act === "addsec"){ captureDraftFields(); draft.sections.push({sub:"", body:""}); render(); }
+  else if (act === "delsec"){ captureDraftFields(); draft.sections.splice(+el.dataset.i, 1); render(); }
+  else if (act === "addphoto"){ captureDraftFields(); $("#photoInput").click(); }
+  else if (act === "delphoto"){ captureDraftFields(); draft.images.splice(+el.dataset.i, 1); render(); }
+  else if (act === "save") saveDraft();
+  else if (act === "delete"){
+    if (confirm("Delete this entry? This can't be undone.")){
+      const cat = draft.cat;
+      db.entries = db.entries.filter(x => x.id !== view.id);
+      saveDB(); draft = null;
+      go({name:"cat", cat});
+      toast("Entry deleted");
+    }
+  }
+  else if (act === "copy"){
+    const e = db.entries.find(x => x.id === el.dataset.id);
+    const text = e.sections[+el.dataset.i].body;
+    navigator.clipboard.writeText(text).then(
+      () => toast("Copied"),
+      () => toast("Couldn't copy on this browser")
+    );
+  }
+  else if (act === "export") exportBackup();
+  else if (act === "import") $("#importInput").click();
+  else if (act === "settings") go({name:"settings"});
+  else if (act === "syncsave"){
+    captureSyncFields(); saveSync(); render(); toast("Sync settings saved");
+  }
+  else if (act === "gistcreate"){
+    captureSyncFields(); saveSync();
+    if (!sync.token){ toast("Add your GitHub token first"); return; }
+    el.disabled = true;
+    gistCreate().then(() => { render(); toast("Private Gist created and data pushed"); })
+      .catch(e => { el.disabled = false; console.error(e); toast(syncErrorMsg(e)); });
+  }
+  else if (act === "gistpush"){
+    captureSyncFields(); saveSync();
+    if (!(sync.token && sync.gistId)){ toast("Add your token and Gist ID first"); return; }
+    el.disabled = true;
+    gistPush().then(() => { render(); toast("Pushed to Gist"); })
+      .catch(e => { el.disabled = false; console.error(e); toast(syncErrorMsg(e)); });
+  }
+  else if (act === "gistpull"){
+    captureSyncFields(); saveSync();
+    if (!(sync.token && sync.gistId)){ toast("Add your token and Gist ID first"); return; }
+    if (!confirm("Replace everything on this device with the Gist copy?")) return;
+    el.disabled = true;
+    gistPull().then(() => { render(); toast("Pulled from Gist"); })
+      .catch(e => { el.disabled = false; console.error(e); toast(syncErrorMsg(e)); });
+  }
+});
+
+/* ================= boot ================= */
+loadDB().then(render);
+
+/* Service worker — required for Chrome to offer "Install app" rather than a
+   plain shortcut. Only registers over http(s), so opening the file directly
+   still works fine. */
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(e => console.error("sw failed", e));
+  });
+}
+</script>
+</body>
+</html>
